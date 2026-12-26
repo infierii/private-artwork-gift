@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11110f">
+  <title>SECRET ARCHIVE — Restricted Access</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;500&display=swap');
+
+    :root {
+      --bg: #11110f;
+      --paper: #d9d2c2;
+      --muted: #77766d;
+      --red: #9d4038;
+      --line: #393831;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 40%, #24231e 0%, var(--bg) 70%);
+      color: var(--paper);
+      font-family: 'DM Mono', monospace;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .archive {
+      width: min(100%, 480px);
+      border: 1px solid var(--line);
+      padding: 34px 28px;
+      position: relative;
+      background: rgba(15,15,13,.75);
+      box-shadow: 0 20px 80px #0008;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 2px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 15px;
+    }
+
+    .stamp {
+      color: var(--red);
+      border: 1px solid var(--red);
+      padding: 5px 8px;
+      transform: rotate(-5deg);
+      font-size: 9px;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(36px, 9vw, 52px);
+      font-weight: 400;
+      line-height: 1.05;
+      margin: 55px 0 12px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 2px;
+      line-height: 1.8;
+    }
+
+    .notice {
+      margin: 40px 0 28px;
+      padding: 15px;
+      border-left: 2px solid var(--red);
+      background: #ffffff06;
+      color: #aaa597;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    input {
+      width: 100%;
+      background: #1b1a17;
+      border: 1px solid var(--line);
+      padding: 15px;
+      color: var(--paper);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--paper); }
+
+    button {
+      width: 100%;
+      margin-top: 13px;
+      padding: 15px;
+      background: var(--paper);
+      color: #171612;
+      border: 0;
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    button:hover { background: #fff8e9; }
+
+    #message {
+      min-height: 20px;
+      margin-top: 15px;
+      color: #c47b70;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .footer {
+      border-top: 1px solid var(--line);
+      margin-top: 45px;
+      padding-top: 15px;
+      color: var(--muted);
+      font-size: 9px;
+      display: flex;
+      justify-content: space-between;
+      letter-spacing: 1px;
+    }
+
+    .hidden { display: none; }
+
+    #reveal {
+      text-align: center;
+      padding-top: 25px;
+    }
+
+    .envelope {
+      font-size: 76px;
+      margin: 30px 0;
+      cursor: pointer;
+      transition: transform .4s;
+    }
+
+    .envelope:hover { transform: scale(1.08) rotate(-3deg); }
+
+    .reveal-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 25px;
+      line-height: 1.4;
+    }
+
+    #artwork {
+      display: none;
+      width: 100%;
+      margin-top: 25px;
+      border: 1px solid var(--line);
+    }
+
+    @media (max-width: 380px) {
+      .archive { padding: 25px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="archive">
+    <div class="top">
+      <span>PRIVATE COLLECTION</span>
+      <span class="stamp">CLASSIFIED</span>
+    </div>
+
+    <section id="login">
+      <h1>Secret<br>Archive.</h1>
+      <div class="subtitle">
+        DOCUMENT Nº 001<br>
+        ACCESS RESTRICTED · PERSONAL CORRESPONDENCE
+      </div>
+
+      <div class="notice">
+        Questo archivio contiene un documento riservato.<br>
+        L'accesso è consentito esclusivamente al destinatario.
+      </div>
+
+      <label for="password">AUTHORIZATION KEY</label>
+      <input id="password" type="password"
+        placeholder="Inserisci la tua chiave..."
+        autocomplete="off">
+
+      <button id="access">UNLOCK ARCHIVE →</button>
+      <div id="message" role="status"></div>
+    </section>
+
+    <section id="reveal" class="hidden">
+      <div class="subtitle">ACCESS GRANTED · DOCUMENT FOUND</div>
+      <h1>A letter<br>for you.</h1>
+      <p class="reveal-text">
+        Alcune cose meritano<br>di essere aperte con calma.
+      </p>
+      <div class="envelope" id="envelope" role="button"
+        tabindex="0" aria-label="Apri la busta">✉</div>
+      <p class="subtitle" id="hint">CLICK TO OPEN</p>
+      <img id="artwork" alt="Il tuo disegno">
+      <a id="download" class="hidden" download="a-gift-for-you.png"
+        style="color:#d9d2c2;display:block;margin-top:20px;font-size:11px;">
+        DOWNLOAD DOCUMENT ↓
+      </a>
+    </section>
+
+    <div class="footer">
+      <span>ARCHIVE 001</span>
+      <span>END OF FILE</span>
+    </div>
+  </main>
+
+  <script>
+    const accessButton = document.getElementById('access');
+    const passwordInput = document.getElementById('password');
+    const message = document.getElementById('message');
+
+    const login = document.getElementById('login');
+    const reveal = document.getElementById('reveal');
+    const envelope = document.getElementById('envelope');
+    const artwork = document.getElementById('artwork');
+    const download = document.getElementById('download');
+    const hint = document.getElementById('hint');
+
+    const MAGIC = new TextEncoder().encode('ART00101');
+
+    async function deriveKey(password, salt) {
+      const material = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+
+      return crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt,
+          iterations: 600000,
+          hash: 'SHA-256'
+        },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+    }
+
+    async function unlock() {
+      message.textContent = '';
+      accessButton.disabled = true;
+      accessButton.textContent = 'VERIFYING...';
+
+      try {
+        const response = await fetch('./artwork.enc', {
+          cache: 'no-store'
+        });
+
+        if (!response.ok) {
+          throw new Error('FILE_NOT_FOUND');
+        }
+
+        const buffer = await response.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+
+        if (bytes.length < 36) throw new Error('INVALID_FILE');
+
+        for (let i = 0; i < 8; i++) {
+          if (bytes[i] !== MAGIC[i]) throw new Error('INVALID_FILE');
+        }
+
+        const salt = bytes.slice(8, 24);
+        const iv = bytes.slice(24, 36);
+        const ciphertext = bytes.slice(36);
+
+        const key = await deriveKey(passwordInput.value, salt);
+
+        const plaintext = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          ciphertext
+        );
+
+        const blob = new Blob([plaintext], {
+          type: 'image/png'
+        });
+
+        artwork.src = URL.createObjectURL(blob);
+        download.href = artwork.src;
+
+        login.classList.add('hidden');
+        reveal.classList.remove('hidden');
+
+      } catch (error) {
+        if (error.message === 'FILE_NOT_FOUND') {
+          message.textContent =
+            'ARCHIVE NOT READY — il documento non è ancora stato caricato.';
+        } else {
+          message.textContent =
+            'ACCESS DENIED — chiave non valida o documento non leggibile.';
+        }
+      } finally {
+        accessButton.disabled = false;
+        accessButton.textContent = 'UNLOCK ARCHIVE →';
+      }
+    }
+
+    function openEnvelope() {
+      if (!artwork.src) return;
+
+      envelope.textContent = '✉';
+      envelope.style.transform = 'scale(0.7) rotate(-12deg)';
+      hint.textContent = 'DOCUMENT REVEALED';
+      artwork.style.display = 'block';
+      download.classList.remove('hidden');
+    }
+
+    accessButton.addEventListener('click', unlock);
+
+    passwordInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') unlock();
+    });
+
+    envelope.addEventListener('click', openEnvelope);
+    envelope.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openEnvelope();
+      }
+    });
+  </script>
+</body>
+</html>
