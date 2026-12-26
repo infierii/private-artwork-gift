@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11110f">
+  <title>Archive Preparation — Private Tool</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;500&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background: #11110f;
+      color: #d9d2c2;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .panel {
+      width: min(100%, 500px);
+      padding: 32px 26px;
+      border: 1px solid #393831;
+      background: #171612;
+      box-shadow: 0 20px 80px #0008;
+    }
+
+    .top {
+      color: #858176;
+      font-size: 10px;
+      letter-spacing: 2px;
+      border-bottom: 1px solid #393831;
+      padding-bottom: 16px;
+    }
+
+    h1 {
+      font: 400 38px/1.1 'Playfair Display', serif;
+      margin: 42px 0 12px;
+    }
+
+    .description {
+      color: #858176;
+      font-size: 11px;
+      line-height: 1.9;
+      margin-bottom: 32px;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      margin: 22px 0 10px;
+      color: #aaa597;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      color: #d9d2c2;
+      background: #11110f;
+      border: 1px solid #393831;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    input[type=file] { font-size: 10px; }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      margin-top: 28px;
+      border: 0;
+      background: #d9d2c2;
+      color: #171612;
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    #status {
+      min-height: 35px;
+      margin-top: 20px;
+      color: #aaa597;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .warning {
+      margin-top: 28px;
+      padding: 14px;
+      border-left: 2px solid #9d4038;
+      background: #ffffff06;
+      color: #aaa597;
+      font-size: 10px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="panel">
+    <div class="top">PRIVATE ARCHIVE / PREPARATION TOOL</div>
+
+    <h1>Prepare the<br>document.</h1>
+
+    <p class="description">
+      Strumento riservato alla persona che crea l'archivio.
+      Seleziona il disegno originale e proteggilo con una
+      frase segreta.
+    </p>
+
+    <label for="artwork">01 / SELECT ORIGINAL ARTWORK</label>
+    <input id="artwork" type="file" accept="image/png,image/jpeg,image/webp">
+
+    <label for="password">02 / SECRET PASSPHRASE</label>
+    <input id="password" type="password"
+      placeholder="Inserisci una frase segreta"
+      autocomplete="new-password">
+
+    <label for="confirm">03 / CONFIRM PASSPHRASE</label>
+    <input id="confirm" type="password"
+      placeholder="Ripeti la frase segreta"
+      autocomplete="new-password">
+
+    <button id="encrypt">ENCRYPT DOCUMENT →</button>
+
+    <div id="status" role="status"></div>
+
+    <div class="warning">
+      ATTENZIONE — La frase segreta non viene salvata.
+      Conservala: senza di essa non sarà possibile
+      recuperare il disegno originale.
+    </div>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('artwork');
+    const passwordInput = document.getElementById('password');
+    const confirmInput = document.getElementById('confirm');
+    const button = document.getElementById('encrypt');
+    const status = document.getElementById('status');
+
+    const MAGIC = new TextEncoder().encode('ART00101');
+
+    async function deriveKey(password, salt) {
+      const material = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+
+      return crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: salt,
+          iterations: 600000,
+          hash: 'SHA-256'
+        },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt']
+      );
+    }
+
+    function randomBytes(length) {
+      return crypto.getRandomValues(new Uint8Array(length));
+    }
+
+    async function encryptArtwork() {
+      status.textContent = '';
+
+      const file = fileInput.files[0];
+      const password = passwordInput.value;
+      const confirmation = confirmInput.value;
+
+      if (!file) {
+        status.textContent = 'ERROR — Seleziona prima un disegno.';
+        return;
+      }
+
+      if (!password || password.length < 20) {
+        status.textContent =
+          'ERROR — Usa una frase segreta di almeno 20 caratteri.';
+        return;
+      }
+
+      if (password !== confirmation) {
+        status.textContent =
+          'ERROR — Le due frasi segrete non coincidono.';
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        status.textContent = 'ERROR — Il file deve essere un’immagine.';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'ENCRYPTING...';
+
+      try {
+        const salt = randomBytes(16);
+        const iv = randomBytes(12);
+        const key = await deriveKey(password, salt);
+        const original = await file.arrayBuffer();
+
+        const ciphertext = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv },
+          key,
+          original
+        );
+
+        const output = new Uint8Array(
+          MAGIC.length + salt.length + iv.length + ciphertext.byteLength
+        );
+
+        let offset = 0;
+        output.set(MAGIC, offset);
+        offset += MAGIC.length;
+
+        output.set(salt, offset);
+        offset += salt.length;
+
+        output.set(iv, offset);
+        offset += iv.length;
+
+        output.set(new Uint8Array(ciphertext), offset);
+
+        const blob = new Blob([output], {
+          type: 'application/octet-stream'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = 'artwork.enc';
+        link.click();
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        status.textContent =
+          'SUCCESS — Documento cifrato. Controlla la cartella Download: artwork.enc';
+
+      } catch (error) {
+        status.textContent =
+          'ERROR — Cifratura non riuscita. Riprova in un browser aggiornato.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'ENCRYPT DOCUMENT →';
+      }
+    }
+
+    button.addEventListener('click', encryptArtwork);
+  </script>
+</body>
+</html>
